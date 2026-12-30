@@ -38,12 +38,20 @@ const WIDE: Shot[] = [
 ];
 /** An upright screen: the car sits higher and the text has the lower half. */
 const TALL: Shot[] = WIDE.map((k) => {
-  if (k.at >= 4.9 && k.at < 6.6) return { ...k, fov: k.fov + 16, x: 0, y: 0.06 };
+  if (k.at >= 4.9 && k.at < 6.6) return { ...k, fov: k.fov + 16, x: 0, y: k.at === 5 ? 0.15 : 0.06 };
+  // The open car is eight metres long: seen more from the front, it fits a narrow screen and stays large.
+  if (k.at === 3) return { ...k, pos: [13.4, 9.2, 9.0], x: -0.09, y: 0.15 };
   // On the track the camera has to stay on the asphalt, so it opens its lens instead of going back.
-  if (k.at > 6.6) return { ...k, pos: k.pos.map((v, i) => k.look[i] + (v - k.look[i]) * 1.12) as Shot["pos"], fov: k.at === 8 ? 52 : k.fov + 17, x: 0, y: k.at === 8 ? 0.02 : 0.15 };
-  const far = k.at === 1 ? 2.35 : k.at === 3 ? 2.05 : k.at === 4 ? 1.35 : k.at === 0 ? 2 : k.at > 4 ? 1.25 : 1.9;
-  return { ...k, pos: k.pos.map((v, i) => k.look[i] + (v - k.look[i]) * far) as Shot["pos"], x: 0, y: k.at === 0 ? 0.02 : 0.15 };
+  if (k.at > 6.6) return { ...k, pos: k.pos.map((v, i) => k.look[i] + (v - k.look[i]) * 1.12) as Shot["pos"], fov: k.at === 8 ? 52 : k.fov + 17, x: k.at === 8 ? 0.02 : k.at < 7.6 ? -0.035 : 0, y: k.at === 8 ? 0.02 : 0.15 };
+  const far = k.at === 1 ? 2.35 : k.at === 4 ? 1.35 : k.at === 0 ? 2 : k.at > 4 ? 1.25 : 1.9;
+  return { ...k, pos: k.pos.map((v, i) => k.look[i] + (v - k.look[i]) * far) as Shot["pos"], x: k.at === 0 ? -0.05 : 0, y: k.at === 0 ? -0.02 : 0.15 };
 });
+
+/** On a screen narrower than 0.64 the lens opens, so that the car keeps its place between the edges. */
+export function lens(fov: number, aspect: number, s: number) {
+  const inside = clamp((s - 4.7) / 0.3) * (1 - clamp((s - 6.55) / 0.2)), need = Math.max(1, 0.64 / aspect);
+  return (360 / Math.PI) * Math.atan(Math.tan((fov * Math.PI) / 360) * (need + (1 - need) * inside));
+}
 
 export function camera(s: number, tall: boolean) {
   const keys = tall ? TALL : WIDE;
