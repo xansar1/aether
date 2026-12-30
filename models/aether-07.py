@@ -12,7 +12,7 @@ def mat(n,col,met=0,rough=.5,coat=0,em=None):
     x=m.node_tree.nodes.new('ShaderNodeMix');x.data_type='RGBA';x.blend_type='MULTIPLY';x.inputs[0].default_value=1;x.inputs[6].default_value=(*col,1)
     m.node_tree.links.new(a.outputs[0],x.inputs[7]);m.node_tree.links.new(x.outputs[2],b.inputs['Base Color']);return m
 M=dict(BODY=mat('BODY',(1,1,1),.75,.3,1),CARBON=mat('CARBON',(.028,.03,.034),.2,.42,.6),TYRE=mat('TYRE',(.018,.018,.019),0,.82),RIM=mat('RIM',(.05,.052,.058),.9,.32),METAL=mat('METAL',(.62,.62,.64),1,.3),
- DARK=mat('DARK',(.008,.008,.009),0,.9),VISOR=mat('VISOR',(.02,.02,.03),1,.08,1),HELMET=mat('HELMET',(.9,.89,.86),.1,.25,1),SUIT=mat('SUIT',(.75,.74,.72),0,.8),STRIPE=mat('STRIPE',(.95,.5,.12),0,.6),INK=mat('INK',(.02,.02,.026),.1,.4,.5),
+ DARK=mat('DARK',(.008,.008,.009),0,.9),VISOR=mat('VISOR',(.02,.02,.03),1,.08,1),HELMET=mat('HELMET',(.9,.89,.86),.1,.25,1),SUIT=mat('SUIT',(.75,.74,.72),0,.8),SUIT2=mat('SUIT2',(.035,.04,.065),0,.75),BELT=mat('BELT',(.02,.022,.03),0,.62),GLOVE=mat('GLOVE',(.04,.16,.52),0,.7),WHITE=mat('WHITE',(.9,.89,.86),0,.5),STRIPE=mat('STRIPE',(.95,.5,.12),0,.6),INK=mat('INK',(.02,.02,.026),.1,.4,.5),
  SCREEN=mat('SCREEN',(.1,.5,.9),0,.3,0,(.2,.7,1)),LAMP=mat('LAMP',(.9,.05,.03),0,.4,0,(1,.05,.02)),ENGINE=mat('ENGINE',(.22,.225,.24),.9,.42),GOLD=mat('GOLD',(.85,.55,.2),1,.3),COPPER=mat('COPPER',(.55,.28,.14),1,.35))
 def obj(name,verts,faces,m,smooth=True):
     me=D.meshes.new(name);me.from_pydata([tuple(v) for v in verts],[],faces);me.validate();o=D.objects.new(name,me);C.collection.objects.link(o)
@@ -272,18 +272,175 @@ def rad():
     for k in range(11):L.append(box('rf',(.112,.365+.027*k,.455),(.052,.006,.20),'ENGINE',.001,(0,-.55,0)))
     L.append(tube('hose',[(.02,.40,.25),(-.2,.36,.24),(-.5,.26,.26),(-.72,.15,.28)],.026,'COPPER',n=12,seg=6));return join('r',L)
 radi=two(rad(),'Radiators')
-# ---------- driver and steering wheel ----------
-bpy.ops.mesh.primitive_uv_sphere_add(segments=48,ring_count=28,radius=1);hm=C.object;hm.data.materials.append(M['HELMET']);hm.data.materials.append(M['VISOR'])
-for v in hm.data.vertices:
-    x,y,z=v.co;v.co=(x*(.142 if x>0 else .135),y*.116*(1-.12*max(0,-z)),z*(.128 if z>0 else .125))
-for p in hm.data.polygons:
+# ---------- driver ----------
+# A person in a race suit, half lying in the seat: soft shapes joined into one skin, then creased at the joints.
+def limb(pts,rad,m,n=22,seg=7):
+    """rings along a path; rad has (half width, half depth) for every point; both ends are round"""
+    P=[Vector(p) for p in pts];Q=spline(P,seg);L=len(Q);V=[];F=[];rows=[]
+    def r(u):
+        i=min(len(rad)-2,int(u*(len(rad)-1)));t=u*(len(rad)-1)-i;t=t*t*(3-2*t);return [rad[i][k]*(1-t)+rad[i+1][k]*t for k in (0,1)]
+    for i,p in enumerate(Q):rows.append((p,(Q[min(i+1,L-1)]-Q[max(i-1,0)]).normalized(),*r(i/(L-1))))
+    def end(row,sg):
+        p,t,a,b=row;c=min(a,b);return [(p+t*sg*c*math.sin(k*math.pi/8),t,a*math.cos(k*math.pi/8),b*math.cos(k*math.pi/8)) for k in (1,2,3)]
+    rows=end(rows[0],-1)[::-1]+rows+end(rows[-1],1)
+    for p,t,a,b in rows:
+        e=t.cross(Vector((0,0,1)));e=e.normalized() if e.length>.15 else Vector((0,1,0));f=e.cross(t).normalized()
+        for k in range(n):w=2*math.pi*k/n;V.append(p+e*a*math.cos(w)+f*b*math.sin(w))
+    for i in range(len(rows)-1):
+        for k in range(n):F.append((i*n+k,i*n+(k+1)%n,(i+1)*n+(k+1)%n,(i+1)*n+k))
+    F+=[tuple(range(n)),tuple(range((len(rows)-1)*n,len(rows)*n))];return obj('limb',V,F,m)
+def skin(name,L,m,voxel,soft=3):
+    o=join(name,L);mod(o,'REMESH',mode='VOXEL',voxel_size=voxel);mod(o,'SMOOTH',factor=.5,iterations=soft);o.data.materials.clear();o.data.materials.append(M[m])
+    for p in o.data.polygons:p.use_smooth=True;p.material_index=0
+    return o
+HIP,KNEE,ANK=(.24,.10,.35),(.68,.115,.475),(1.08,.095,.33);SHO,ELB,WRI=(-.10,.165,.585),(.085,.222,.465),(.292,.176,.612)
+P=[limb([(-.112,-.13,.565),(-.125,0,.585),(-.112,.13,.565)],[(.070,.070),(.075,.075),(.070,.070)],'SUIT'),limb([(.27,0,.33),(.14,0,.385),(.02,0,.475),(-.08,0,.565),(-.105,0,.60)],[(.150,.095),(.150,.105),(.168,.118),(.178,.098),(.12,.07)],'SUIT',n=30)]
+for s in (1,-1):
+    k=lambda p,dy=0:(p[0],s*(p[1]+dy),p[2])
+    P+=[limb([(-.095,s*.05,.625),k(SHO)],[(.05,.055),(.062,.062)],'SUIT'),
+        limb([k(SHO),(0,s*.20,.525),k(ELB),(.18,s*.208,.53),k(WRI)],[(.066,.066),(.057,.057),(.049,.050),(.046,.045),(.036,.034)],'SUIT'),
+        limb([k(HIP),(.44,s*.112,.42),k(KNEE),(.86,s*.107,.42),k(ANK)],[(.092,.092),(.082,.080),(.063,.066),(.060,.062),(.043,.045)],'SUIT')]
+suit=skin('Suit',P,'SUIT',.0075)
+me=suit.data;me.calc_loop_triangles() if hasattr(me,'calc_loop_triangles') else None
+J=[]
+for s in (1,-1):
+    f=lambda p:Vector((p[0],s*p[1],p[2]))
+    J+=[(f(ELB),(f(WRI)-f(SHO)).normalized(),.075,.0040,.021),(f(SHO)+Vector((.03,0,-.03)),(f(ELB)-f(SHO)).normalized(),.06,.0030,.024),(f(KNEE),(f(ANK)-f(HIP)).normalized(),.10,.0045,.026),(f(HIP),(f(KNEE)-f(HIP)).normalized(),.10,.0045,.030),(f(ANK)+Vector((-.05,0,.01)),(f(ANK)-f(KNEE)).normalized(),.06,.0035,.020),(f(WRI)+Vector((-.04,0,-.03)),(f(WRI)-f(ELB)).normalized(),.045,.0028,.017)]
+J.append((Vector((.10,0,.42)),Vector((-.75,0,.66)),.10,.0045,.030))
+nrm=[v.normal.copy() for v in me.vertices]
+for v,nn in zip(me.vertices,nrm):
+    d=0
+    for c,t,r,A,wl in J:
+        q=v.co-c;l=q.length
+        if l<r*2:
+            a=q.dot(t);side=q-t*a;d+=1.7*A*math.exp(-(l/r)**2*1.3)*math.sin(2*math.pi*(a+.30*side.z+.22*abs(side.y)+.004*math.sin(side.y*70+c.x*9))/wl)
+    v.co=v.co+nn*d
+bt=BVHTree.FromObject(suit,C.evaluated_depsgraph_get())
+mod(suit,'DECIMATE',ratio=min(1,13500/max(1,sum(len(p.vertices)-2 for p in me.polygons))));suit.data.update()
+def cut(o,co,no):
+    bm=bmesh.new();bm.from_mesh(o.data);bmesh.ops.bisect_plane(bm,geom=bm.verts[:]+bm.edges[:]+bm.faces[:],plane_co=co,plane_no=no,dist=1e-5);bm.to_mesh(o.data);bm.free()
+# Panels: dark lower legs, dark flanks, a cuff on each sleeve.
+kn=Vector((.18,0,-.05)).normalized()
+for x in (.80,):cut(suit,(x,0,.45),(1,0,-.35))
+for y in (.128,-.128):cut(suit,(0,y,0),(0,1,0))
+suit.data.materials.append(M['SUIT2'])
+tn=Vector((-.75,0,.66)).normalized()
+for p in suit.data.polygons:
     c=p.center;p.use_smooth=True
-    if c.x>.035 and -.012<c.z<.050:p.material_index=1
-move(hm,(-.035,0,.785));hv=box('ridge',(-.10,0,.905),(.10,.05,.012),'HELMET',.005,(0,-.25,0))
-torso=loft('torso',[(-.22,0,.17,.66,.34,2.6,.25,0),(-.05,0,.205,.655,.32,2.6,.3,0),(.12,0,.17,.56,.30,2.4,.2,0),(.2,0,.12,.50,.32,2.2,0,0)],'SUIT',rings=14,n=30)
-hands=[]
-for s in (1,-1):hands+=[tube('arm',[(-.06,s*.19,.60),(.10,s*.215,.53),(.26,s*.165,.56),(.345,s*.125,.60)],lambda u:.052-.016*u,'SUIT',n=12,seg=6),box('glove',(.352,s*.125,.605),(.05,.045,.085),'INK',.02)]
-driver=join('Driver',[hm,hv,torso]+hands)
+    leg=(c-Vector((.80,0,.45))).dot(Vector((1,0,-.35)))>0
+    flank=abs(c.y)>.128 and -.05<c.x<.36 and c.z<.47 and abs(c.y)<.182
+    if leg:p.material_index=1
+# --- straps lie on the suit ---
+def ribbon(name,pts,w,m,lift=.0035,look=Vector((.62,0,.78)),n=26,t=bt):
+    Q=spline([Vector(p) for p in pts],max(2,n//(len(pts)-1)));R=[]
+    for q in Q:
+        h=t.ray_cast(q+look*.35,-look,.6);R.append((h[0],h[1]) if h[0] else (q,look))
+    V=[];F=[];L=len(R)
+    pos=[r[0] for r in R];nm=[r[1] for r in R]
+    for _ in range(3):
+        pos=[pos[0]]+[(pos[i-1]+pos[i]*2+pos[i+1])/4 for i in range(1,L-1)]+[pos[-1]];nm=[nm[0]]+[((nm[i-1]+nm[i]*2+nm[i+1])/4).normalized() for i in range(1,L-1)]+[nm[-1]]
+    for i in range(L):
+        tg=(pos[min(i+1,L-1)]-pos[max(i-1,0)]).normalized();e=tg.cross(nm[i]).normalized()
+        for a,b in ((-1,-.004),(-.86,lift+.0015),(.86,lift+.0015),(1,-.004)):
+            c=pos[i]+e*a*w/2;h=t.ray_cast(c+nm[i]*.05,-nm[i],.09);base=h[0] if h[0] else c;V.append(base+nm[i]*b)
+    for i in range(L-1):
+        for k in range(3):F.append((i*4+k,i*4+k+1,(i+1)*4+k+1,(i+1)*4+k))
+    return sharp(obj(name,V,F,m),50)
+BK=Vector((.125,0,.50));G=[]
+for s in (1,-1):
+    G+=[ribbon('sh',[(-.13,s*.082,.66),(-.05,s*.080,.62),(.04,s*.055,.56),(.115,s*.018,.51)],.044,'BELT'),
+        ribbon('lap',[(.13,s*.02,.49),(.17,s*.08,.45),(.17,s*.145,.40)],.046,'BELT'),
+        ribbon('cr',[(.135,s*.008,.49),(.20,s*.022,.46),(.27,s*.03,.42)],.026,'BELT')]
+    for a in (.42,):pass
+h=bt.ray_cast(BK+Vector((.62,0,.78))*.3,-Vector((.62,0,.78)),.6);n0=Vector((.62,0,.78)).normalized();b=lathe('bk',[(0,.0001),(0,.030),(.012,.028),(.014,.021),(.0145,.0001)],'METAL',n=32);b.data.transform(Matrix.Translation(h[0]+n0*.002)@Vector((0,1,0)).rotation_difference(n0).to_matrix().to_4x4());G.append(b)
+b=lathe('bk2',[(0,.0001),(0,.013),(.005,.012),(.0055,.0001)],'LAMP',n=20);b.data.transform(Matrix.Translation(h[0]+n0*.0165)@Vector((0,1,0)).rotation_difference(n0).to_matrix().to_4x4());G.append(b)
+# collar, neck brace with its two straps
+G.append(limb([(-.092,0,.62),(-.075,0,.665),(-.058,0,.71)],[(.064,.066),(.058,.060),(.058,.060)],'INK',n=26))
+G.append(tube('hans',[(.045,.088,.600),(-.02,.098,.640),(-.10,.108,.668),(-.165,.080,.690),(-.185,0,.698),(-.165,-.080,.690),(-.10,-.108,.668),(-.02,-.098,.640),(.045,-.088,.600)],.021,'CARBON',n=14,seg=8,ry=.008))
+for s in (1,-1):G.append(tube('teth',[(-.165,s*.07,.70),(-.135,s*.105,.725),(-.095,s*.118,.748)],.006,'STRIPE',n=8,seg=5,ry=.0025))
+# --- gloves close around the grips of the wheel; same coordinates as the wheel ---
+gl=[]
+def inwheel(p):return Matrix.Rotation(-.32,3,'Y')@(Vector(p)-Vector((.385,0,.612)))
+for s in (1,-1):
+    e,w=Vector((.18,s*.208,.53)),Vector((WRI[0],s*WRI[1],WRI[2]));g0,g1=inwheel(w+(e-w)*.42),inwheel(w+(e-w)*.05)
+    A=[box('palm',(-.036,s*.168,-.004),(.050,.034,.086),'SUIT',.015,(0,0,-s*.25)),limb([g0,g1,(-.045,s*.170,-.004)],[(.0455,.0445),(.040,.038),(.034,.027)],'SUIT',n=20,seg=5)]
+    for j in range(4):
+        z=.034-.0215*j;q=.006*abs(j-1.2);A.append(limb([(-.026,s*(.176-q),z),(.004,s*(.180-q),z),(.026,s*(.166-q),z),(.030,s*(.145-q),z-.002),(.017,s*(.128-q),z-.003)],[(.0108,.0108),(.0108,.0108),(.0102,.0102),(.0098,.0098),(.009,.009)],'SUIT',n=12,seg=4))
+    A.append(limb([(-.045,s*.160,.022),(-.034,s*.146,.040),(-.024,s*.124,.044)],[(.013,.013),(.012,.012),(.0098,.0098)],'SUIT',n=12,seg=5))
+    g=skin('Glove',A,'GLOVE',.0036,2);mod(g,'DECIMATE',ratio=.36)
+    g.data.materials.append(M['INK']);dr=(g0-g1).normalized();pc=g1+dr*.004
+    for off in (-.006,.006):cut(g,pc+dr*off,dr)
+    for p in g.data.polygons:
+        if abs((p.center-pc).dot(dr))<.006 and p.center.x<-.045:p.material_index=1
+    for p in g.data.polygons:p.use_smooth=True
+    g.data.transform(Matrix.Translation((.385,0,.612))@Matrix.Rotation(.32,4,'Y'));gl.append(g)
+# --- boots ---
+bo=[]
+for s in (1,-1):
+    y=s*.095
+    B=skin('Boot',[limb([(1.055,y,.345),(1.10,y,.312)],[(.045,.047),(.046,.050)],'INK'),limb([(1.112,y,.288),(1.142,y,.345),(1.160,y,.415),(1.165,y,.475)],[(.037,.036),(.043,.036),(.047,.029),(.036,.020)],'INK')],'BELT',.006,3);mod(B,'DECIMATE',ratio=.35)
+    for p in B.data.polygons:p.use_smooth=True
+    so=plate('sole',[(1.125,.255),(1.142,.262),(1.202,.49),(1.188,.50)],.034,.0,'INK') if False else None;bo.append(B)
+# --- helmet: one surface, and every line on it is a patch that lies a hair above it ---
+HC=Vector((-.035,0,.785))
+def shell(az,el,off=0):
+    """a point of the helmet; az and el in degrees, 0/0 looks straight ahead"""
+    a,e=math.radians(az),math.radians(el);x,y,z=math.cos(e)*math.cos(a),math.cos(e)*math.sin(a),math.sin(e)
+    def at(x,y,z):
+        low=max(0,-z);front=max(0,x)
+        X=x*(.136 if x>0 else .150);Y=y*.119*(1-.17*low**1.6);Z=z*(.131 if z>0 else .138)
+        X+=.030*front**1.5*math.exp(-((z+.50)/.30)**2)-.022*max(0,-x)*low
+        X+=.010*front*math.exp(-((z-.05)/.5)**2)
+        return Vector((X,Y,Z))
+    p=at(x,y,z)
+    if off:
+        d=.004;t=lambda da,de:at(math.cos(e+de)*math.cos(a+da),math.cos(e+de)*math.sin(a+da),math.sin(e+de));u=t(d,0)-t(-d,0);w=t(0,d)-t(0,-d);nn=u.cross(w)
+        if nn.length<1e-9:nn=Vector((0,0,1 if el>0 else -1))
+        nn.normalize();p=p+nn*off
+    return p+HC
+def patch(name,a0,a1,lo,hi,off,m,na=60,ne=10,edge=0):
+    V=[];F=[]
+    for i in range(na+1):
+        az=a0+(a1-a0)*i/na;l,h=lo(az),hi(az)
+        for k in range(ne+1):
+            u=k/ne;o=off if not edge else off*(1-max(abs(2*u-1),abs(2*i/na-1))**14)+edge*(max(abs(2*u-1),abs(2*i/na-1))**14)
+            V.append(shell(az,l+(h-l)*u,o))
+    for i in range(na):
+        for k in range(ne):j=i*(ne+1)+k;F.append((j,j+ne+1,j+ne+2,j+1))
+    o=D.objects.new(name,D.meshes.new(name));o.data.from_pydata([tuple(v) for v in V],[],F);C.collection.objects.link(o);o.data.materials.append(M[m])
+    for p in o.data.polygons:p.use_smooth=True
+    return o
+bump=lambda az,w:max(0,1-(abs(az)/w)**2)
+LOW=lambda az:-54+10*max(0,math.cos(math.radians(az)))-6*max(0,-math.cos(math.radians(az)))
+H=[patch('shell',-180,180,LOW,lambda a:90,0,'HELMET',na=96,ne=48)]
+H.append(patch('trim',-180,180,lambda a:LOW(a)-3,lambda a:LOW(a)+4.5,.0035,'INK',na=80,ne=4,edge=-.004))
+vlo=lambda a:-13+9*(abs(a)/98)**2.2;vhi=lambda a:27-10*(abs(a)/98)**2.4
+H.append(patch('seal',-101,101,lambda a:vlo(a)-3.0,lambda a:vhi(a)+3.0,.0022,'INK',na=80,ne=16,edge=-.001))
+vis=patch('visor',-97,97,vlo,vhi,.0062,'VISOR',na=80,ne=16,edge=.001);H.append(vis)
+H.append(patch('strip',-86,86,lambda a:vhi(a)-8.5,lambda a:vhi(a)-.8,.0070,'INK',na=70,ne=5,edge=.0055))
+# paint: a dark wedge on the chin, a gold line over the visor, a dark crown stripe
+H.append(patch('chin',-52,52,lambda a:LOW(a)+3,lambda a:-24-17*(abs(a)/52)**1.5,.0008,'INK',na=50,ne=8))
+H.append(patch('line',-132,132,lambda a:vhi(a)+6.5,lambda a:vhi(a)+6.5+3.2*max(.05,1-(abs(a)/132)**3),.0010,'GOLD',na=90,ne=3))
+def crown(name,w0,off,m,a0=40,a1=205):
+    V=[];F=[];N=60;K=6
+    for i in range(N+1):
+        t=math.radians(a0+(a1-a0)*i/N)
+        for k in range(K+1):
+            y=(2*k/K-1)*w0*(.35+.65*math.sin(math.pi*min(1,.18+i/N*.9)));d=Vector((math.cos(t),y,math.sin(t))).normalized();V.append(shell(math.degrees(math.atan2(d.y,d.x)),math.degrees(math.asin(max(-1,min(1,d.z)))),off))
+    for i in range(N):
+        for k in range(K):j=i*(K+1)+k;F.append((j,j+1,j+K+2,j+K+1))
+    o=obj(name,V,F,m);return o
+H.append(crown('crown',.30,.0009,'INK'));H.append(crown('crown2',.055,.0016,'STRIPE'))
+# air inlets, visor screws, chin vents, small spoiler at the back
+for s in (1,-1):
+    H.append(patch('in',s*16-5,s*16+5,lambda a:44,lambda a:50,.0065,'CARBON',na=8,ne=5,edge=-.001))
+    p=shell(s*93,5,.003);q=(shell(s*93,5,.02)-shell(s*93,5,0)).normalized();b=lathe('scr',[(0,.0001),(0,.017),(.006,.0155),(.0075,.010),(.0075,.0001)],'CARBON',n=26);b.data.transform(Matrix.Translation(p)@Vector((0,1,0)).rotation_difference(q).to_matrix().to_4x4());H.append(b)
+    for k in range(3):H.append(patch('vent',s*(7+8*k)-2.6,s*(7+8*k)+2.6,lambda a:-39,lambda a:-33,.0035,'DARK',na=5,ne=6,edge=-.001))
+sp=patch('spoil',138,222,lambda a:24,lambda a:38,.0,'CARBON',na=30,ne=6)
+for i,v in enumerate(sp.data.vertices):
+    u=(i%7)/6;a=((i//7)/30*2-1);d=(v.co-HC).normalized();v.co=v.co+Vector((-1,0,.25)).normalized()*(.026*math.sin(math.pi*u)**.8*(1-a*a)**.7+.001)
+H.append(sp)
+# ---------- steering wheel ----------
 sw=[box('swp',(0,0,0),(.028,.19,.115),'CARBON',.014),box('scr',(-.016,0,.018),(.004,.088,.052),'INK',.001)]
 for s in (1,-1):sw+=[tube('grip',[(0,s*.10,.055),(-.004,s*.135,.045),(-.006,s*.142,0),(-.002,s*.125,-.055)],.016,'INK',n=12,seg=5),box('pad',(.02,s*.095,.01),(.006,.07,.05),'GOLD',.002)]
 cols=['STRIPE','LAMP','SCREEN','GOLD','METAL','LAMP']
@@ -320,6 +477,12 @@ podL=join('SidepodL',[podL,tl]);podR=join('SidepodR',[podR,tr_])
 cl=text('07',.165,cover,0,(0,-1,0),basis((-1,0,0),(0,0,1),(-1.62,.5,.815)));cr=text('07',.165,cover,0,(0,1,0),basis((1,0,0),(0,0,1),(-1.62,-.5,.815)));cover=join('EngineCover',[cover,cl,cr])
 nt=text('07',.17,nose,0,(0,0,-1),basis((0,1,0),(-1,0,0),(2.26,0,.6)),shear=0);nose=join('Nose',[nose,nt])
 rt=text('AETHER',.082,rearwing,0,(1,0,0),basis((0,-1,0),(0,0,1),(-2.9,0,.925)));rearwing=join('RearWing',[rearwing,rt])
+hs=H[0]
+H+=[text('07',.062,hs,0,(0,-1,0),basis((-1,0,0),(0,0,1),(-.105,.4,.775)),off=.0018),text('07',.062,hs,0,(0,1,0),basis((1,0,0),(0,0,1),(-.105,-.4,.775)),off=.0018)]
+H.append(text('AETHER',.0165,vis,0,(-1,0,0),basis((0,1,0),(0,0,1),(.4,0,.8325)),'WHITE',off=.0024,shear=0))
+for s in (1,-1):G.append(text('07',.05,suit,0,(0,-s,0),basis((-s,0,0),(0,0,1),(.018,s*.6,.50)),off=.003))
+for s in (1,-1):G.append(text('AETHER',.052,suit,0,(0,-s,0),basis((-s,0,0),(0,0,1),(.50,s*.6,.425)),off=.003))
+driver=join('Driver',[suit]+G+gl+bo+H)
 # ---------- colour: silver that turns the way titanium does in heat ----------
 ramp=[(2.9,(.80,.80,.79)),(.95,(.78,.77,.74)),(.25,(.86,.70,.36)),(-.35,(.84,.38,.16)),(-.85,(.60,.12,.26)),(-1.35,(.27,.09,.44)),(-1.85,(.05,.13,.55)),(-2.6,(.04,.38,.62))]
 def heat(x):
@@ -336,7 +499,10 @@ tree=BVHTree.FromPolygons(V,F);rays=[]
 for i in range(26):
     z=1-(i+.5)/26*.98;a=i*2.399963;r=math.sqrt(1-z*z);rays.append(Vector((r*math.cos(a),r*math.sin(a),z)))
 tot=0
+def tree_of(o):return BVHTree.FromPolygons([o.matrix_world@v.co for v in o.data.vertices],[list(p.vertices) for p in o.data.polygons])
+whole=tree
 for o in objs:
+    tree=tree_of(o) if o.name=='Driver' else whole # he is seen outside the car too, so the car must not darken him
     me=o.data;mw=o.matrix_world;rot=mw.to_3x3();ao=[]
     for v in me.vertices:
         n=(rot@v.normal).normalized();q=Vector((0,0,1)).rotation_difference(n);p=mw@v.co+n*.004;hit=0
@@ -351,9 +517,13 @@ for o in objs:
         for li,vi in zip(p.loop_indices,p.vertices):
             w=mw@me.vertices[vi].co;a=ao[vi];c=Vector((1,1,1));a=.42+.58*a if body else a
             if body:c=heat(w.x+.35*(w.z-.4)+.05*math.sin(w.x*5+w.y*4))
+            mn=me.materials[p.material_index].name
+            if mn=='HELMET':c=heat(-(-.02-w.x)*11+.95-(w.z-.785)*3.2)*1.08
+            if mn=='SUIT' and abs(w.y)>.14 and w.x>.03 and w.x<.36 and w.z>.44 and abs(w.y)<.30 and w.z>.44+max(0,w.x-.12)*.6:c=Vector((1,1,1)).lerp(heat(.55-(w.x-.05)*9.5)*1.15,min(1,max(0,(w.x-.03)/.05)))
             col.data[li].color=(*(c*a),1);u=(w.y,w.z) if ax==0 else (w.x,w.z) if ax==1 else (w.x,w.y);uv.data[li].uv=(u[0]*8,u[1]*8)
     t=sum(len(p.vertices)-2 for p in me.polygons);tot+=t;print(o.name,len(me.vertices),t)
 print('triangles',tot)
+tree=whole
 import json
 def smooth(a,k):
     for _ in range(k):a=[a[0]]+[(a[i-1]+2*a[i]+a[i+1])/4 for i in range(1,len(a)-1)]+[a[-1]]
