@@ -1,5 +1,11 @@
 # Aether 07
 
+[![The car comes apart into its pieces, then drives on the circuit](docs/film.gif)](https://aether-rho-ruddy.vercel.app)
+
+**[Open the live page](https://aether-rho-ruddy.vercel.app)** (best on a computer)
+
+Built with Next.js, React Three Fiber and Blender, with help from AI.
+
 One page about a racing car that does not exist. Scrolling plays a film: the air goes over the car, the car comes apart into 23 pieces and closes again, you sit in the cockpit, wait for the start lights and drive. Scrolling back plays it backwards.
 
 ## Start
