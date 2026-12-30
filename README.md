@@ -1,36 +1,42 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Aether 07
 
-## Getting Started
+One page about a racing car that does not exist. Scrolling plays a film: the air goes over the car, the car comes apart into 23 pieces and closes again, you sit in the cockpit, wait for the start lights and drive. Scrolling back plays it backwards.
 
-First, run the development server:
+## Start
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open http://localhost:3000.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Where things are
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| File | What it does |
+| --- | --- |
+| `app/page.tsx` | All the text |
+| `app/components/3d/story.ts` | The film: cameras, when each part moves, day and night, speed |
+| `app/components/3d/Car.tsx` | The car, its wheels and the display on the steering wheel |
+| `app/components/3d/Air.tsx`, `air.json` | The lines of air, measured on the model |
+| `app/components/3d/Track.tsx` | The track, the lamps and the start lights |
+| `app/components/3d/Scene.tsx` | Light, camera and the names of the parts |
+| `app/components/Experience.tsx` | Turns the scroll position into a place in the film |
 
-## Learn More
+To change a camera, edit `WIDE` in `story.ts`. `at` is the section, counted from 0.
 
-To learn more about Next.js, take a look at the following resources:
+## The car
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+The model was made for this project with `models/aether-07.py`, a Python script for Blender. No downloaded model is used, and there are no team names or logos. To build it again, give the script a font file for the lettering (Anybody, `.ttf`):
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```bash
+pip install bpy
+python models/aether-07.py Anybody.ttf
+npx @gltf-transform/cli optimize car.glb public/models/aether-07.glb --compress meshopt --texture-compress false --simplify false --join false --flatten false --palette false --instance false
+```
 
-## Deploy on Vercel
+## Good to know
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- A browser without WebGL shows a picture of the car and keeps all the text.
+- With "reduce motion" switched on, the car follows the scroll without extra movement.
+- The fonts are Anybody and Instrument Sans (SIL Open Font License), installed from npm.

@@ -1,410 +1,93 @@
-
-"use client";
-
-import { useEffect, useRef, Suspense } from "react";
-import dynamic from "next/dynamic";
-import { gsap } from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
-import {
-  ArrowUpRight,
-  MoveDown,
-  Zap,
-  Layers3,
-  Ruler,
-  CarFront,
-  Menu,
-} from "lucide-react";
-
-const ExperienceScene = dynamic(
-  () => import("./components/3d/ExperienceScene"),
-  { ssr: false }
-);
+import Experience from "./components/Experience";
 
 export default function Home() {
-  const pageRef = useRef<HTMLElement>(null);
-
-  useEffect(() => {
-    gsap.registerPlugin(ScrollTrigger);
-
-    const ctx = gsap.context(() => {
-      gsap.from(".hero-label, .hero-title, .hero-description, .hero-button", {
-        opacity: 0,
-        y: 35,
-        duration: 1,
-        stagger: 0.15,
-        ease: "power3.out",
-      });
-
-      gsap.from(".chapter-content", {
-        opacity: 0,
-        y: 60,
-        duration: 1,
-        stagger: 0.15,
-        scrollTrigger: {
-          trigger: ".story-track",
-          start: "top top",
-          end: "bottom bottom",
-          toggleActions: "play none none reverse",
-        },
-      });
-
-      gsap.from(".spec-row", {
-        opacity: 0,
-        x: 35,
-        stagger: 0.12,
-        duration: 0.8,
-        scrollTrigger: {
-          trigger: ".specifications",
-          start: "top 80%",
-        },
-      });
-
-      gsap.from(".final-title", {
-        opacity: 0,
-        y: 80,
-        duration: 1.2,
-        scrollTrigger: {
-          trigger: ".final-section",
-          start: "top 70%",
-        },
-      });
-    }, pageRef);
-
-    return () => ctx.revert();
-  }, []);
-
   return (
-    <main ref={pageRef}>
-
-      {/* FIXED GLOBAL 3D EXPERIENCE */}
-
-      <Suspense fallback={<div className="scene-loader">AETHER / LOADING</div>}>
-        <ExperienceScene />
-      </Suspense>
-
-      {/* NAVIGATION */}
-
-      <nav className="navbar">
-        <a href="#home" className="brand">
-          AETHER<span>.</span>
-        </a>
-
-        <div className="nav-links">
-          <a href="#home">VISION</a>
-          <a href="#design">DESIGN</a>
-          <a href="#specifications">SPECIFICATIONS</a>
-        </div>
-
-        <a href="#final" className="nav-cta">
-          DISCOVER AETHER
-          <ArrowUpRight size={15} />
-        </a>
-
-        <a href="#chapters" className="mobile-menu" aria-label="Explore">
-          <Menu />
-        </a>
-      </nav>
-
-      {/* HERO */}
-
-      <section className="hero story-panel" id="home">
-        <div className="hero-content">
-          <div className="hero-label">
-            <span className="live-dot" />
-            A NEW FORM OF AUTOMOTIVE ART
-          </div>
-
-          <h1 className="hero-title">
-            <span>LOW.</span>
-            <span className="title-outline">WIDE.</span>
-            <span>UNTAMED.</span>
-          </h1>
-
-          <p className="hero-description">
-            A sculpted mid-engine silhouette.
-            Carbon precision. A stance built to
-            command every angle.
-          </p>
-
-          <a href="#chapters" className="hero-button">
-            EXPLORE THE MACHINE
-            <ArrowUpRight size={18} />
-          </a>
-        </div>
-
-        <div className="hero-car-label">
-          AETHER / WEDGE 001
-        </div>
-
-        <div className="hero-bottom">
-          <span>01 — THE MACHINE</span>
-          <span className="scroll-indicator">
-            SCROLL TO EXPLORE
-            <MoveDown size={15} />
-          </span>
-          <span>DESIGNED TO BE DIFFERENT</span>
-        </div>
-      </section>
-
-      {/* FULL PAGE 3D STORY */}
-
-      <div className="story-track" id="chapters">
-
-        {/* CHAPTER 01 */}
-
-        <section className="story-panel story-front">
-          <div className="chapter-content">
-            <span className="eyebrow">
-              01 / THE FRONT
-            </span>
-
-            <h2>
-              FIRST
-              <br />
-              <span>IMPRESSIONS.</span>
-            </h2>
-
-            <p>
-              A low front profile. Sculpted surfaces.
-              A distinctive expression from every angle.
-            </p>
-
-            <span className="chapter-number">
-              01 — 04
-            </span>
+    <>
+      <a className="skip" href="#air">Skip to the text</a>
+      <header className="bar">
+        <a href="#top" className="brand">Aether</a>
+        <nav aria-label="Sections">
+          <a href="#air">Air</a>
+          <a href="#parts">Parts</a>
+          <a href="#cockpit">Cockpit</a>
+          <a href="#run">Run</a>
+        </nav>
+      </header>
+      <Experience />
+      <main>
+        <section id="top" className="scene tall-title">
+          <div data-text className="hold center">
+            <h1>Aether 07</h1>
+            <p className="hint">A single-seat racing car. Scroll to take it apart, then drive it.</p>
           </div>
         </section>
 
-        {/* CHAPTER 02 */}
-
-        <section className="story-panel story-side" id="design">
-          <div className="chapter-content">
-            <span className="eyebrow">
-              02 / THE PROFILE
-            </span>
-
-            <h2>
-              SCULPTED
-              <br />
-              <span>TO MOVE.</span>
-            </h2>
-
-            <p>
-              A dramatic wedge silhouette.
-              Deep side intakes and a carefully
-              balanced mid-engine proportion.
-            </p>
-
-            <span className="chapter-number">
-              02 — 04
-            </span>
+        <section id="air" className="scene">
+          <div data-text className="hold top-left">
+            <h2>First, the air</h2>
+            <p>Every surface has one job: to tell the wind where to go. The lines follow the real skin of the car.</p>
           </div>
         </section>
 
-        {/* CHAPTER 03 */}
-
-        <section className="story-panel story-rear">
-          <div className="chapter-content">
-            <span className="eyebrow">
-              03 / THE REAR
-            </span>
-
-            <h2>
-              BUILT
-              <br />
-              <span>TO STAND OUT.</span>
-            </h2>
-
-            <p>
-              A carbon-fibre rear wing.
-              Distinctive rear detailing and
-              a bold finishing profile.
-            </p>
-
-            <span className="chapter-number">
-              03 — 04
-            </span>
+        <section id="skin" className="scene">
+          <div data-text className="hold left">
+            <h2>Off with the skin</h2>
+            <p>The engine cover, both side pods and the halo lift away. The paint runs from bare silver to blue, the way titanium changes as it gets hot.</p>
           </div>
         </section>
 
-        {/* CHAPTER 04 */}
-
-        <section className="story-panel story-finale">
-          <div className="chapter-content">
-            <span className="eyebrow">
-              04 / THE COMPLETE FORM
-            </span>
-
-            <h2>
-              EVERY
-              <br />
-              <span>ANGLE MATTERS.</span>
-            </h2>
-
-            <p>
-              Explore WEDGE 001 as one complete
-              automotive design experience.
-            </p>
-
-            <a href="#specifications" className="text-link">
-              DISCOVER THE DETAILS
-              <ArrowUpRight size={17} />
-            </a>
-
-            <span className="chapter-number">
-              04 — 04
-            </span>
+        <section id="parts" className="scene long">
+          <div data-text className="hold bottom-left">
+            <h2>Twenty-three parts</h2>
+            <p>Wings, floor, suspension, wheels, driver. All of it was modelled for this page, down to the wheel nuts.</p>
           </div>
         </section>
 
-      </div>
-
-      {/* DESIGN DETAILS */}
-
-      <section className="features">
-        <div className="section-heading">
-          <span className="eyebrow">
-            02 / DESIGN LANGUAGE
-          </span>
-
-          <h2>
-            FORM FOLLOWS
-            <br />
-            <span>FEELING.</span>
-          </h2>
-        </div>
-
-        <div className="feature-grid">
-
-          <div className="feature-card">
-            <CarFront size={23} />
-            <h3>MID-ENGINE</h3>
-            <p>LOW TWO-SEATER DESIGN</p>
+        <section id="power" className="scene">
+          <div data-text className="hold low">
+            <div className="note">
+              <h2>Where the heat starts</h2>
+              <p>Two banks of three cylinders, gold exhaust pipes, one turbo. The gearbox sits behind and carries the rear suspension.</p>
+            </div>
           </div>
+        </section>
 
-          <div className="feature-card">
-            <Layers3 size={23} />
-            <h3>CARBON</h3>
-            <p>ROOF AND REAR WING DETAILS</p>
+        <section id="cockpit" className="scene">
+          <div data-text className="hold low">
+            <div className="note">
+              <h2>Your seat</h2>
+              <p>This is what the driver sees: a wheel full of switches, and the halo in the middle of the road.</p>
+            </div>
           </div>
+        </section>
 
-          <div className="feature-card">
-            <Zap size={23} />
-            <h3>GOLD MESH</h3>
-            <p>ALLOY WHEELS / RED CALIPERS</p>
+        <section id="lights" className="scene long">
+          <div data-text className="hold low">
+            <div className="note">
+              <h2>Wait for it</h2>
+              <p>Five red lights come on, one by one. You go when they go out.</p>
+            </div>
           </div>
+        </section>
 
-        </div>
-      </section>
-
-      {/* SPECIFICATIONS */}
-
-      <section className="specifications" id="specifications">
-
-        <div className="spec-intro">
-          <span className="eyebrow">
-            03 / TECHNICAL PROFILE
-          </span>
-
-          <h2>
-            BUILT AROUND
-            <br />
-            <span>PROPORTION.</span>
-          </h2>
-
-          <p>
-            Detailed geometry and materials
-            define the WEDGE 001 digital model.
-          </p>
-        </div>
-
-        <div className="spec-list">
-
-          <div className="spec-row">
-            <span>01 / LENGTH</span>
-            <strong>4.46 <small>M</small></strong>
+        <section id="run" className="scene long">
+          <div data-text className="hold top-left">
+            <h2 className="speed"><span data-speed>330</span><small>km/h</small></h2>
+            <p>The faster you go, the wider the number gets. Scroll back to brake.</p>
           </div>
+        </section>
 
-          <div className="spec-row">
-            <span>02 / WIDTH</span>
-            <strong>2.15 <small>M</small></strong>
+        <section id="finish" className="scene end">
+          <div data-text className="hold center">
+            <h2 className="big">Again?</h2>
+            <p><a className="go" href="#top">Back to the start</a></p>
           </div>
-
-          <div className="spec-row">
-            <span>03 / HEIGHT</span>
-            <strong>1.16 <small>M</small></strong>
-          </div>
-
-          <div className="spec-row">
-            <span>04 / TRIANGLES</span>
-            <strong>130,450</strong>
-          </div>
-
-          <div className="spec-row">
-            <span>05 / MATERIALS</span>
-            <strong>59</strong>
-          </div>
-
-          <div className="spec-row">
-            <span>06 / TEXTURES</span>
-            <strong>19</strong>
-          </div>
-
-        </div>
-
-        <div className="spec-footnote">
-          <Ruler size={15} />
-          WIDTH × DEPTH × HEIGHT
-        </div>
-
-        <p className="concept-note">
-          These figures describe the digital 3D asset,
-          not verified production vehicle specifications.
-        </p>
-      </section>
-
-      {/* FINAL */}
-
-      <section className="final-section contact" id="final">
-        <span className="eyebrow">
-          AETHER / WEDGE 001
-        </span>
-
-        <h2 className="final-title">
-          BEYOND
-          <br />
-          <span>ORDINARY.</span>
-        </h2>
-
-        <a href="#home" className="contact-button">
-          EXPERIENCE AGAIN
-          <ArrowUpRight size={18} />
-        </a>
-
-        <div className="footer">
-          <a href="#home" className="brand">
-            AETHER<span>.</span>
-          </a>
-
-          <p>CONCEPT EXPERIENCE / 2026</p>
-
-          <p>ENGINEERED BEYOND LIMITS.</p>
-        </div>
-
-        <div className="model-credit">
-          3D MODEL: WEDGE SUPERCAR BY VINISH.DEV.
-          CC BY 4.0.
-          <br />
-          <a
-            href="https://vinish.dev/free-3d-models/supercars"
-            target="_blank"
-            rel="noreferrer"
-          >
-            ORIGINAL MODEL & ATTRIBUTION
-          </a>
-        </div>
-      </section>
-
-    </main>
+          <footer>
+            <p>Aether 07 is a design study. The car, its livery and its speed are invented, and it belongs to no racing team.</p>
+            <p>Design and code by Ansar</p>
+          </footer>
+        </section>
+      </main>
+    </>
   );
 }
