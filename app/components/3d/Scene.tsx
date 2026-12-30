@@ -13,7 +13,7 @@ import Track from "./Track";
 /** Names on the open car. The place is measured on the finished car, the part's own way is added. */
 const LABELS: [string, string, [number, number, number]][] = [
   ["Front wing", "FrontWing", [2.5, 0.3, 0.8]], ["Halo", "Halo", [0.45, 0.92, 0]], ["Engine cover", "EngineCover", [-0.9, 0.9, 0]], ["Power unit", "PowerUnit", [-0.95, 0.6, 0.1]],
-  ["Floor", "Floor", [0.2, 0.06, 0.8]], ["Rear wing", "RearWing", [-2.3, 0.98, 0]], ["Side pod", "SidepodR", [0.0, 0.55, 0.7]], ["Rear tyre", "WheelRR", [-1.72, 0.72, 0.8]],
+  ["Floor", "Floor", [0.2, 0.06, 0.8]], ["Rear wing", "RearWing", [-2.3, 0.98, 0]], ["Side pod", "SidepodR", [0.0, 0.55, 0.7]], ["Rear tyre", "WheelRR", [-1.72, 0.72, 0.8]], ["Driver", "Driver", [0.0, 0.92, 0]],
 ];
 
 function Rig({ labels }: { labels: React.RefObject<HTMLDivElement | null> }) {
