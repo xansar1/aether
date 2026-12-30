@@ -2,7 +2,6 @@
 
 :root {
   --night: 0;
-  --horizon: 50%;
   --ink: #131a2b;
   --paper: #d3d8df;
   color-scheme: light;
@@ -15,9 +14,8 @@ body { font-family: "Instrument Sans Variable", system-ui, sans-serif; color: va
 a { color: inherit; }
 :focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; }
 
-/* Behind the car: the tunnel by day, and the sky over the track */
+/* Behind the car: the wind tunnel. The circuit brings its own sky. */
 .sky { position: fixed; inset: 0; z-index: -2; background: radial-gradient(120% 80% at 50% 38%, #eef0f3 0%, #d3d8df 48%, #aab2bf 100%); }
-.sky::after { content: ""; position: absolute; inset: 0; opacity: var(--night); background: linear-gradient(#070b1c 0%, #141a3e calc(var(--horizon) * 0.5), #4b2358 calc(var(--horizon) * 0.76), #b9503f calc(var(--horizon) * 0.93), #ef9a55 var(--horizon), #0a0d18 calc(var(--horizon) + 0.6%), #070912 100%); }
 .stage { position: fixed; inset: 0; z-index: 0; pointer-events: none; opacity: 0; transition: opacity 0.9s; }
 [data-scene="on"] .stage { opacity: 1; }
 .still { position: fixed; inset: 0; z-index: -1; width: 100%; height: 100%; object-fit: cover; }
@@ -67,6 +65,8 @@ h1, .hold .big { font-family: "Anybody Variable", sans-serif; font-weight: 900; 
 .note { background: color-mix(in srgb, #0a0d18 calc(var(--night) * 100%), #eef0f3); padding: 1.4rem 1.6rem 1.5rem; border-radius: 4px; }
 .note h2 { font-size: clamp(1.8rem, 3vw, 2.8rem); }
 .note p { margin-top: 0.7rem; }
+
+:root[data-night="1"] .hold > p:not(:has(a)) { text-shadow: 0 1px 14px rgb(8 10 20 / 0.75), 0 0 3px rgb(8 10 20 / 0.6); }
 
 .speed { display: flex; align-items: baseline; gap: 0.12em; max-width: none !important; font-size: clamp(6rem, 17vw, 16rem) !important; font-weight: 900 !important; font-variant-numeric: tabular-nums; }
 .speed small { font-family: "Instrument Sans Variable", sans-serif; font-weight: 600; font-size: clamp(1.1rem, 1.8vw, 1.7rem); font-stretch: 100%; letter-spacing: 0; }

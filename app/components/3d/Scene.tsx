@@ -8,6 +8,7 @@ import * as THREE from "three";
 import Air from "./Air";
 import Car from "./Car";
 import { apart, camera, lift, live, night, PARTS, ramp, speed } from "./story";
+import Render from "./Render";
 import Track from "./Track";
 
 /** Names on the open car. The place is measured on the finished car, the part's own way is added. */
@@ -31,17 +32,11 @@ function Rig({ labels }: { labels: React.RefObject<HTMLDivElement | null> }) {
     look.set(k.look[0], k.look[1], k.look[2]);
     c.lookAt(look);
     c.setViewOffset(size.width, size.height, -k.x * size.width, k.y * size.height, size.width, size.height);
-    scene.environmentIntensity = 1 - 0.72 * night(s);
+    scene.environmentIntensity = 1 - 0.62 * night(s);
+    if (scene.fog) (scene.fog as THREE.FogExp2).density = 0.0052 * night(s);
 
     const root = document.documentElement, dark = night(s);
     root.style.setProperty("--night", dark.toFixed(3));
-    if (dark > 0) {
-      // The painted sky meets the ground where this camera sees the horizon.
-      c.updateMatrixWorld();
-      c.updateProjectionMatrix();
-      point.set(look.x - c.position.x, 0, look.z - c.position.z).normalize().multiplyScalar(5000).add(c.position).project(c);
-      root.style.setProperty("--horizon", `${((1 - point.y) * 50).toFixed(2)}%`);
-    }
     root.dataset.night = dark > 0.5 ? "1" : "0";
 
     if (!labels.current) return;
@@ -71,25 +66,31 @@ function Lights({ shadows }: { shadows: boolean }) {
   }, []);
   useFrame(() => {
     const dark = night(live.s), up = lift(live.s) / 0.86;
-    if (key.current) key.current.intensity = 2.3 * (1 - dark) + 0.25 * dark;
-    if (sky.current) sky.current.intensity = 0.75 * (1 - dark) + 0.32 * dark;
-    if (rim.current) rim.current.intensity = 2.6 * dark;
+    if (key.current) key.current.intensity = 2.3 * (1 - dark) + 1.9 * dark;
+    if (sky.current) sky.current.intensity = 0.75 * (1 - dark) + 0.5 * dark;
+    if (sky.current) sky.current.color.set("#ffffff").lerp(DUSK, dark);
+    if (rim.current) rim.current.intensity = 2.4 * dark;
     if (floor.current) floor.current.opacity = 0.2 * (1 - dark);
     if (blob.current) blob.current.opacity = (1 - 0.7 * up) * (1 - dark);
   });
+  // The circuit is on a layer of its own, and the lights have to reach it too.
+  const all = (o: THREE.Object3D | null) => { o?.layers.enableAll(); };
+  useEffect(() => { [key.current, sky.current, rim.current].forEach(all); }, []);
   return (
     <>
       <hemisphereLight ref={sky} args={["#ffffff", "#aeb6c4", 0.75]} />
       <directionalLight ref={key} position={[3.5, 7, 4]} intensity={2.3} castShadow={shadows} shadow-mapSize={[2048, 2048]} shadow-bias={-0.0004} shadow-normalBias={0.02}>
         <orthographicCamera attach="shadow-camera" args={[-5, 5, 5, -5, 0.5, 20]} />
       </directionalLight>
-      {/* The last light of the day, low behind the track */}
-      <directionalLight ref={rim} position={[-9, 2.2, -5]} color="#ff9a5c" intensity={0} />
+      {/* The last light of the day, low at the end of the straight */}
+      <directionalLight ref={rim} position={[12, 1.5, -1.6]} color="#ff9a5c" intensity={0} />
       <mesh rotation-x={-Math.PI / 2} position-y={0.001} receiveShadow><planeGeometry args={[40, 40]} /><shadowMaterial ref={floor} color="#0e1424" transparent opacity={0.2} depthWrite={false} /></mesh>
       <mesh rotation-x={-Math.PI / 2} position-y={0.004}><planeGeometry args={[7, 3.1]} /><meshBasicMaterial ref={blob} map={soft} transparent depthWrite={false} toneMapped={false} /></mesh>
     </>
   );
 }
+
+const DUSK = new THREE.Color("#a9b4d6");
 
 /** Tells the page when the car is there. */
 function Ready({ onReady }: { onReady: () => void }) {
@@ -105,7 +106,7 @@ export default function Scene({ onReady, onProgress }: { onReady: () => void; on
   useEffect(() => onProgress(progress), [progress, onProgress]);
   return (
     <div className="stage" aria-hidden="true">
-      <Canvas dpr={dpr} shadows={small ? false : "percentage"} camera={{ position: [5.6, 1.25, 4.4], fov: 29, near: 0.03, far: 220 }} gl={{ antialias: true, alpha: true, powerPreference: "high-performance" }}
+      <Canvas dpr={dpr} shadows={small ? false : "percentage"} camera={{ position: [5.6, 1.25, 4.4], fov: 29, near: 0.03, far: 700 }} gl={{ antialias: true, alpha: true, powerPreference: "high-performance" }}
         onCreated={({ gl }) => { gl.toneMapping = THREE.ACESFilmicToneMapping; gl.toneMappingExposure = 1.05; }}>
         <PerformanceMonitor onDecline={() => setDpr((d) => Math.max(0.9, d - 0.35))} flipflops={3} />
         <Rig labels={labels} />
@@ -120,7 +121,9 @@ export default function Scene({ onReady, onProgress }: { onReady: () => void; on
         </Environment>
         <Suspense fallback={null}><Car shadows={!small} /><Ready onReady={onReady} /></Suspense>
         <Air />
-        <Track />
+        <fogExp2 attach="fog" args={["#3a2a36", 0]} />
+        <Suspense fallback={null}><Track /></Suspense>
+        <Render small={small} />
       </Canvas>
       <div ref={labels} className="labels">{LABELS.map(([name]) => <span key={name}><i>{name}</i></span>)}</div>
     </div>

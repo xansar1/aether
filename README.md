@@ -19,7 +19,9 @@ Open http://localhost:3000.
 | `app/components/3d/story.ts` | The film: cameras, when each part moves, day and night, speed |
 | `app/components/3d/Car.tsx` | The car, its wheels and the display on the steering wheel |
 | `app/components/3d/Air.tsx`, `air.json` | The lines of air, measured on the model |
-| `app/components/3d/Track.tsx` | The track, the lamps and the start lights |
+| `app/components/3d/Track.tsx` | The circuit: road, stands, pits, sky and start lights |
+| `app/components/3d/asphalt.ts` | Draws the asphalt once, on the graphics card |
+| `app/components/3d/Render.tsx` | The motion blur: the circuit is smeared, the car stays sharp |
 | `app/components/3d/Scene.tsx` | Light, camera and the names of the parts |
 | `app/components/Experience.tsx` | Turns the scroll position into a place in the film |
 
@@ -33,6 +35,17 @@ The model was made for this project with `models/aether-07.py`, a Python script 
 pip install bpy
 python models/aether-07.py Anybody.ttf
 npx @gltf-transform/cli optimize car.glb public/models/aether-07.glb --compress meshopt --texture-compress false --simplify false --join false --flatten false --palette false --instance false
+```
+
+## The circuit
+
+The buildings, fences and trees come from `models/track.py`. The sky, the crowd and the boards are painted by `models/track-pictures.py`. Nothing is downloaded from elsewhere.
+
+```bash
+pip install bpy numpy pillow
+python models/track-pictures.py Anybody.ttf public/track
+python models/track.py track
+npx @gltf-transform/cli optimize track.glb public/track/track.glb --compress meshopt --texture-compress false --simplify false --join false --flatten false --palette false --instance false --prune-attributes false
 ```
 
 ## Good to know

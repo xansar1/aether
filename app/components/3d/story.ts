@@ -93,4 +93,4 @@ export const startLights = (s: number) => (s >= LIGHTS_OUT ? 0 : Math.floor(clam
 export const speed = (s: number) => 330 * ramp(s, LIGHTS_OUT, 7.35) * (1 - ramp(s, 7.55, 7.98));
 
 /** Written by the page's scroll, read by the scene in every frame. A ref would need a parent for both. */
-export const live = { target: 0, s: 0, calm: false };
+export const live = { target: 0, s: 0, calm: false, /** true until the circuit has been drawn once */ warm: true };
