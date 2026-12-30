@@ -7,7 +7,7 @@ import * as THREE from "three";
 
 import Air from "./Air";
 import Car from "./Car";
-import { apart, camera, lift, live, night, PARTS, ramp, speed } from "./story";
+import { apart, camera, lens, lift, live, night, PARTS, ramp, speed } from "./story";
 import Render from "./Render";
 import Track from "./Track";
 
@@ -28,7 +28,7 @@ function Rig({ labels }: { labels: React.RefObject<HTMLDivElement | null> }) {
     const s = live.s, tall = size.width / size.height < 0.85, k = camera(s, tall), c = cam as THREE.PerspectiveCamera, v = speed(s) / 330, t = state.clock.elapsedTime;
     const shake = live.calm ? 0 : v * 0.012;
     c.position.set(k.pos[0], k.pos[1] + Math.sin(t * 38) * shake, k.pos[2] + Math.sin(t * 29) * shake);
-    c.fov = k.fov + v * 7;
+    c.fov = lens(k.fov + v * 7, tall ? size.width / size.height : 1, s);
     look.set(k.look[0], k.look[1], k.look[2]);
     c.lookAt(look);
     c.setViewOffset(size.width, size.height, -k.x * size.width, k.y * size.height, size.width, size.height);
